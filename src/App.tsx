@@ -206,7 +206,12 @@ function AuthPage({ mode }: { mode: 'login'|'signup'|'forgot' }) {
     setLoading(true)
     setMessage('')
     try {
-      const { error } = await supabase.auth.signInWithOAuth({ provider: 'google' })
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}${window.location.pathname}`,
+        },
+      })
       if (error) throw error
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Google sign-in failed. Please try again.')
