@@ -93,7 +93,7 @@ Deno.serve(async req => {
     return redirectToApp(appBaseUrl, 'error', 'server_config')
   }
 
-  const callbackUrl = `${supabaseUrl.replace(/\/$/, '')}/functions/v1/gmail-oauth-callback`
+  const callbackUrl = `${supabaseUrl.replace(/\/$/, '')}/functions/v1/rapid-action`
   try {
     const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
