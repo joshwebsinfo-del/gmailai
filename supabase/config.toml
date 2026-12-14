@@ -1,0 +1,4 @@
+project_id = "joshwebs-ai-mail-assistant"
+
+[functions.gmail-oauth-callback]
+verify_jwt = false
