@@ -67,7 +67,7 @@ Deno.serve(async req => {
     return jsonResponse({ error: 'Unable to start Gmail authorization' }, 500)
   }
 
-  const callbackUrl = `${supabaseUrl.replace(/\/$/, '')}/functions/v1/gmail-oauth-callback`
+  const callbackUrl = `${supabaseUrl.replace(/\/$/, '')}/functions/v1/rapid-action`
   const authorizationUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth')
   authorizationUrl.search = new URLSearchParams({
     client_id: googleClientId,

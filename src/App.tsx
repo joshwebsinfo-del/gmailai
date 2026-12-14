@@ -429,7 +429,7 @@ function GmailPage({user}: {user: User | null}) {
     setConnecting(true)
     setConnectError('')
     try {
-      const {data, error} = await supabase.functions.invoke<{authorization_url: string}>('gmail-oauth-start')
+      const {data, error} = await supabase.functions.invoke<{authorization_url: string}>('rapid-processor')
       if (error) throw error
       if (!data?.authorization_url) throw new Error('The server did not return a Google authorization URL.')
       window.location.assign(data.authorization_url)
