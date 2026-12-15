@@ -329,13 +329,13 @@ function Overview({user}: {user: User | null}) {
     async function loadOverview(api: NonNullable<typeof supabase>) {
       const now = new Date().toISOString()
       const [analyses, highPriority, deadlines, opportunities, recent, jobs, gmail] = await Promise.all([
-        api.from('email_analyses').select('id', {count: 'exact', head: true}),
-        api.from('email_analyses').select('id', {count: 'exact', head: true}).ilike('priority', 'high'),
-        api.from('deadlines').select('id', {count: 'exact', head: true}).gte('due_date', now),
-        api.from('opportunities').select('id', {count: 'exact', head: true}),
-        api.from('email_analyses').select('id, subject, sender, category, priority, priority_score, created_at').order('created_at', {ascending: false}).limit(3),
-        api.from('analysis_jobs').select('id, status, created_at').order('created_at', {ascending: false}).limit(4),
-        api.from('gmail_connections').select('gmail_address').eq('connection_status', 'connected').order('connected_at', {ascending: false}).limit(1).maybeSingle(),
+        api.from('email_intelligence').select('id', {count: 'exact', head: true}).eq('user_id', userId),
+        api.from('email_intelligence').select('id', {count: 'exact', head: true}).eq('user_id', userId).ilike('priority', 'high'),
+        api.from('email_deadlines').select('id', {count: 'exact', head: true}).eq('user_id', userId).gte('deadline_date', now),
+        api.from('email_opportunities').select('id', {count: 'exact', head: true}).eq('user_id', userId),
+        api.from('email_intelligence').select('id, subject, sender, category, priority, priority_score, created_at').eq('user_id', userId).order('created_at', {ascending: false}).limit(3),
+        api.from('analysis_jobs').select('id, status, created_at').eq('user_id', userId).order('created_at', {ascending: false}).limit(4),
+        api.from('gmail_connections').select('gmail_address').eq('user_id', userId).eq('connection_status', 'connected').order('connected_at', {ascending: false}).limit(1).maybeSingle(),
       ])
       const error = analyses.error ?? highPriority.error ?? deadlines.error ?? opportunities.error ?? recent.error ?? jobs.error ?? gmail.error
       if (error) {

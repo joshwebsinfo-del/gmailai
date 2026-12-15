@@ -1,3 +1,18 @@
+create table if not exists public.gmail_connections (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  gmail_address text,
+  connection_status text not null default 'disconnected',
+  connected_at timestamptz
+);
+
+alter table public.gmail_connections enable row level security;
+
+drop policy if exists "Users can view own Gmail connection" on public.gmail_connections;
+create policy "Users can view own Gmail connection"
+  on public.gmail_connections for select
+  using (auth.uid() = user_id);
+
 create unique index if not exists gmail_connections_one_account_per_user
   on public.gmail_connections(user_id);
 
