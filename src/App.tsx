@@ -291,7 +291,26 @@ function Dashboard({route, user}: {route: Route; user: User | null}) {
         email_count: number
       }>('analyze-email')
       if (error) throw error
-      setAnalysisMessage(`Analysis started for ${data?.email_count ?? 0} emails. Job ${data?.job_id ?? ''} is ${data?.status ?? 'queued'}.`)
+      if (!data?.job_id) throw new Error('The server did not return an analysis job.')
+      setAnalysisMessage(`Analysis started for ${data.email_count} emails. Processing…`)
+
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        await new Promise(resolve => window.setTimeout(resolve, 3000))
+        const {data: job, error: jobError} = await supabase
+          .from('analysis_jobs')
+          .select('status, error_message')
+          .eq('id', data.job_id)
+          .maybeSingle()
+        if (jobError) throw jobError
+        if (job?.status === 'completed') {
+          setAnalysisMessage(`Analysis completed for ${data.email_count} emails.`)
+          return
+        }
+        if (job?.status === 'failed') {
+          throw new Error(job.error_message || 'Email analysis failed.')
+        }
+      }
+      setAnalysisMessage(`Analysis is still processing ${data.email_count} emails. Check the Email intelligence page shortly.`)
     } catch (error) {
       setAnalysisError(await getFunctionErrorMessage(error, 'Unable to start email analysis.'))
     } finally {

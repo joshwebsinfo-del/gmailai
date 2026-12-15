@@ -1,5 +1,9 @@
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
+declare const EdgeRuntime: {
+  waitUntil(promise: Promise<unknown>): void
+}
+
 type Database = {
   public: {
     Tables: {
@@ -16,9 +20,9 @@ type Database = {
         Relationships: []
       }
       analysis_jobs: {
-        Row: { id: string; user_id: string; status: string; error_message: string | null; created_at: string }
+        Row: { id: string; user_id: string; status: string; error_message: string | null; created_at: string; completed_at: string | null }
         Insert: { id?: string; user_id: string; status?: string; error_message?: string | null; created_at?: string }
-        Update: { status?: string; error_message?: string | null }
+        Update: { status?: string; error_message?: string | null; completed_at?: string | null }
         Relationships: []
       }
     }
@@ -294,7 +298,7 @@ Deno.serve(async req => {
     if (jobError || !job) throw new Error('Unable to create analysis job')
 
     const requestId = crypto.randomUUID()
-    const webhookResponse = await fetch(webhookUrl, {
+    const webhookRequest = fetch(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Webhook-Secret': webhookSecret },
       body: JSON.stringify({
@@ -304,19 +308,30 @@ Deno.serve(async req => {
         gmail_address: connection.gmail_address,
         emails,
       }),
-    })
-    if (!webhookResponse.ok) {
+    }).then(async response => {
+      if (!response.ok) {
+        const responseText = await response.text()
+        console.error('n8n webhook rejected the job:', response.status, responseText)
+        await admin
+          .from('analysis_jobs')
+          .update({ status: 'failed', error_message: 'n8n webhook rejected the job' })
+          .eq('id', job.id)
+        return
+      }
+
       await admin
         .from('analysis_jobs')
-        .update({ status: 'failed', error_message: 'n8n webhook rejected the job' })
+        .update({ status: 'completed', completed_at: new Date().toISOString() })
         .eq('id', job.id)
-      return jsonResponse({ error: 'n8n webhook rejected the job' }, 502)
-    }
+    }).catch(async error => {
+      console.error('n8n webhook request failed:', error instanceof Error ? error.message : 'Unknown error')
+      await admin
+        .from('analysis_jobs')
+        .update({ status: 'failed', error_message: 'n8n webhook request failed' })
+        .eq('id', job.id)
+    })
+    EdgeRuntime.waitUntil(webhookRequest)
 
-    await admin
-      .from('analysis_jobs')
-      .update({ status: 'processing' })
-      .eq('id', job.id)
     return jsonResponse({
       job_id: job.id,
       request_id: requestId,
