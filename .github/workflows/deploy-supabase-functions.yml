@@ -36,8 +36,8 @@ jobs:
 
       - name: Deploy Gmail OAuth functions
         run: |
-          npx --yes supabase@3.6.0 functions deploy rapid-processor --project-ref "$SUPABASE_PROJECT_REF"
-          npx --yes supabase@3.6.0 functions deploy rapid-action --project-ref "$SUPABASE_PROJECT_REF"
+          npx --yes supabase@3.6.0 functions deploy rapid-processor --project-ref "$SUPABASE_PROJECT_REF" --yes
+          npx --yes supabase@3.6.0 functions deploy rapid-action --project-ref "$SUPABASE_PROJECT_REF" --yes
 
       - name: Verify Gmail OAuth CORS
         env:
