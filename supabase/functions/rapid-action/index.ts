@@ -4,6 +4,7 @@ type GoogleTokenResponse = {
   access_token?: string
   refresh_token?: string
   expires_in?: number
+  expires_at?: number
   token_type?: string
   scope?: string
 }
@@ -116,6 +117,7 @@ Deno.serve(async req => {
       console.error('Google OAuth did not return the required access and refresh tokens')
       return redirectToApp(appBaseUrl, 'error', 'refresh_token_missing')
     }
+    tokens.expires_at = Date.now() + (tokens.expires_in ?? 3600) * 1000
 
     const profileResponse = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
       headers: { Authorization: `Bearer ${tokens.access_token}` },

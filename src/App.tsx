@@ -245,6 +245,9 @@ const navItems = [
 
 function Dashboard({route, user}: {route: Route; user: User | null}) {
   const [signOutError, setSignOutError] = useState('')
+  const [analysisMessage, setAnalysisMessage] = useState('')
+  const [analysisError, setAnalysisError] = useState('')
+  const [analysing, setAnalysing] = useState(false)
   const title = navItems.find(item => item[0] === route)?.[2] || 'Overview'
   const userName = getUserName(user)
   async function signOut() {
@@ -256,6 +259,29 @@ function Dashboard({route, user}: {route: Route; user: User | null}) {
       return
     }
     window.location.hash = '/home'
+  }
+
+  async function analyseEmails() {
+    if (!supabase) {
+      setAnalysisError('Supabase is not configured.')
+      return
+    }
+    setAnalysing(true)
+    setAnalysisError('')
+    setAnalysisMessage('')
+    try {
+      const {data, error} = await supabase.functions.invoke<{
+        job_id: string
+        status: string
+        email_count: number
+      }>('analyze-email')
+      if (error) throw error
+      setAnalysisMessage(`Analysis started for ${data?.email_count ?? 0} emails. Job ${data?.job_id ?? ''} is ${data?.status ?? 'queued'}.`)
+    } catch (error) {
+      setAnalysisError(error instanceof Error ? error.message : 'Unable to start email analysis.')
+    } finally {
+      setAnalysing(false)
+    }
   }
 
   const renderContent = () => {
@@ -284,7 +310,9 @@ function Dashboard({route, user}: {route: Route; user: User | null}) {
         </header>
         <div className="dashboard-content">
           {signOutError && <div role="alert" className="panel" style={{marginBottom:16,color:'#a4473b'}}>{signOutError}</div>}
-          <div className="page-title-row"><div><h1>{title}</h1><p>{route==='dashboard'?'Here is what is happening in your inbox.':'Manage and review your email intelligence.'}</p></div><button className="btn btn-primary" onClick={() => location.hash='/gmail'}><Sparkles size={15}/> Analyse emails</button></div>
+          <div className="page-title-row"><div><h1>{title}</h1><p>{route==='dashboard'?'Here is what is happening in your inbox.':'Manage and review your email intelligence.'}</p></div><button className="btn btn-primary" onClick={analyseEmails} disabled={analysing || !user}><Sparkles size={15}/> {analysing ? 'Analyzing…' : 'Analyse emails'}</button></div>
+          {analysisMessage && <div role="status" className="panel" style={{marginBottom:16,color:'#287146'}}>{analysisMessage}</div>}
+          {analysisError && <div role="alert" className="panel" style={{marginBottom:16,color:'#a4473b'}}>{analysisError}</div>}
           {renderContent()}
         </div>
       </main>
