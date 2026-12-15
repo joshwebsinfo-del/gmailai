@@ -32,9 +32,6 @@ jobs:
         with:
           node-version: 22
 
-      - name: Inspect configured Supabase secret names
-        run: npx --yes supabase@3.6.0 secrets list --remote="$SUPABASE_PROJECT_REF" --output-format=json
-
       - name: Validate deployment configuration
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN"
