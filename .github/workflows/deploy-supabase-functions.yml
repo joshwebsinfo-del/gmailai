@@ -39,7 +39,6 @@ jobs:
           test -n "$SUPABASE_ACCESS_TOKEN"
           test -n "$GOOGLE_CLIENT_SECRET"
           test -n "$GMAIL_TOKEN_ENCRYPTION_KEY"
-          test -n "$N8N_WEBHOOK_SECRET"
 
       - name: Configure Gmail OAuth secrets
         run: |
@@ -48,8 +47,6 @@ jobs:
             GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
             GOOGLE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET" \
             GMAIL_TOKEN_ENCRYPTION_KEY="$GMAIL_TOKEN_ENCRYPTION_KEY" \
-            N8N_ANALYZE_WEBHOOK_URL="$N8N_ANALYZE_WEBHOOK_URL" \
-            N8N_WEBHOOK_SECRET="$N8N_WEBHOOK_SECRET" \
             --project-ref "$SUPABASE_PROJECT_REF" \
             --yes
 
@@ -86,3 +83,27 @@ jobs:
 
           test "$status" = "200"
           grep -qi "^Access-Control-Allow-Origin: $APP_BASE_URL" "$headers"
+
+      - name: Verify analysis CORS
+        env:
+          FUNCTION_URL: https://wjhxrjxxykdepbjodwvw.supabase.co/functions/v1/analyze-email
+        run: |
+          headers="$(mktemp)"
+          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --request OPTIONS "$FUNCTION_URL" \
+            --header "Origin: $APP_BASE_URL" \
+            --header "Access-Control-Request-Method: POST" \
+            --header "Access-Control-Request-Headers: authorization, apikey, content-type, x-client-info" \
+            --dump-header "$headers")"
+
+          test "$status" = "200"
+          grep -qi "^Access-Control-Allow-Origin: $APP_BASE_URL" "$headers"
+
+      - name: Configure n8n integration
+        run: |
+          test -n "$N8N_WEBHOOK_SECRET"
+          npx --yes supabase@3.6.0 secrets set \
+            N8N_ANALYZE_WEBHOOK_URL="$N8N_ANALYZE_WEBHOOK_URL" \
+            N8N_WEBHOOK_SECRET="$N8N_WEBHOOK_SECRET" \
+            --project-ref "$SUPABASE_PROJECT_REF" \
+            --yes
