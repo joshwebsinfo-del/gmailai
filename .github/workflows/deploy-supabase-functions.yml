@@ -101,8 +101,12 @@ jobs:
 
       - name: Inspect analysis function logs
         run: |
-          npx --yes supabase@3.6.0 logs sources \
+          npx --yes supabase@3.6.0 logs \
             --remote="$SUPABASE_PROJECT_REF" \
+            --service function-edge \
+            --resource analyze-email \
+            --since 15m \
+            --limit 100 \
             --output-format=json
 
       - name: Configure n8n integration
