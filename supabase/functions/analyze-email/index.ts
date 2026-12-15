@@ -218,7 +218,11 @@ async function fetchRecentEmails(accessToken: string) {
     'https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10&labelIds=INBOX',
     { headers: { Authorization: `Bearer ${accessToken}` } },
   )
-  if (!listResponse.ok) throw new Error('Unable to read Gmail messages')
+  if (!listResponse.ok) {
+    const errorBody = await listResponse.text()
+    console.error('Gmail messages list failed:', listResponse.status, errorBody)
+    throw new Error('Unable to read Gmail messages')
+  }
 
   const list = await listResponse.json() as { messages?: Array<{ id?: string }> }
   const messages = await Promise.all((list.messages ?? []).slice(0, 10).map(async item => {
@@ -227,7 +231,11 @@ async function fetchRecentEmails(accessToken: string) {
       `https://gmail.googleapis.com/gmail/v1/users/me/messages/${item.id}?format=full`,
       { headers: { Authorization: `Bearer ${accessToken}` } },
     )
-    if (!response.ok) throw new Error('Unable to read a Gmail message')
+    if (!response.ok) {
+      const errorBody = await response.text()
+      console.error('Gmail message fetch failed:', response.status, errorBody)
+      throw new Error('Unable to read a Gmail message')
+    }
     return response.json() as Promise<GmailMessage>
   }))
   return messages.filter((message): message is GmailMessage => Boolean(message)).map(toEmailInput)
