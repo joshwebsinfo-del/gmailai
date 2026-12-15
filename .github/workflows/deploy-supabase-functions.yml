@@ -23,7 +23,7 @@ jobs:
       APP_BASE_URL: https://mailai-l09t.onrender.com
       GOOGLE_CLIENT_ID: 316260504464-5iddl87tl7u226na04ljanl8akh61837.apps.googleusercontent.com
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-      GMAIL_TOKEN_ENCRYPTION_KEY: ${{ secrets.GMAIL_TOKEN_ENCRYPTION_KEY }}
+      GMAIL_TOKEN_ENCRYPTION_KEY: ${{ secrets.GMAIL_TOKEN_ENCRYPTION_KE }}
 
     steps:
       - uses: actions/checkout@v4
