@@ -32,7 +32,7 @@ jobs:
           test -n "$SUPABASE_ACCESS_TOKEN"
 
       - name: Configure production app origin
-        run: npx --yes supabase@3.6.0 secrets set APP_BASE_URL="$APP_BASE_URL" --project-ref "$SUPABASE_PROJECT_REF"
+        run: npx --yes supabase@3.6.0 secrets set APP_BASE_URL="$APP_BASE_URL" --project-ref "$SUPABASE_PROJECT_REF" --yes
 
       - name: Deploy Gmail OAuth functions
         run: |
