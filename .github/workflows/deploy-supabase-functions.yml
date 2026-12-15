@@ -99,16 +99,6 @@ jobs:
           test "$status" = "200"
           grep -qi "^Access-Control-Allow-Origin: $APP_BASE_URL" "$headers"
 
-      - name: Inspect analysis function logs
-        run: |
-          npx --yes supabase@3.6.0 logs \
-            --remote="$SUPABASE_PROJECT_REF" \
-            --service functions \
-            --search "Gmail analysis failed" \
-            --since 1h \
-            --limit 100 \
-            --output-format=json
-
       - name: Configure n8n integration
         run: |
           test -n "$N8N_WEBHOOK_SECRET"
