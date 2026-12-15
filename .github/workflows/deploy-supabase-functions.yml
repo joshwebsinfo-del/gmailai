@@ -103,9 +103,9 @@ jobs:
         run: |
           npx --yes supabase@3.6.0 logs \
             --remote="$SUPABASE_PROJECT_REF" \
-            --service function-edge \
-            --resource analyze-email \
-            --since 15m \
+            --service functions \
+            --search "Gmail analysis failed" \
+            --since 1h \
             --limit 100 \
             --output-format=json
 
