@@ -34,6 +34,21 @@ function getInitials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') || 'U'
 }
 
+async function getFunctionErrorMessage(error: unknown, fallback: string) {
+  if (typeof error === 'object' && error !== null && 'context' in error) {
+    const context = (error as {context?: Response}).context
+    if (context instanceof Response) {
+      try {
+        const body = await context.clone().json() as {error?: unknown}
+        if (typeof body.error === 'string') return body.error
+      } catch {
+        // Fall through to the generic message.
+      }
+    }
+  }
+  return error instanceof Error ? error.message : fallback
+}
+
 function Landing() {
   return (
     <div className="shell">
@@ -278,7 +293,7 @@ function Dashboard({route, user}: {route: Route; user: User | null}) {
       if (error) throw error
       setAnalysisMessage(`Analysis started for ${data?.email_count ?? 0} emails. Job ${data?.job_id ?? ''} is ${data?.status ?? 'queued'}.`)
     } catch (error) {
-      setAnalysisError(error instanceof Error ? error.message : 'Unable to start email analysis.')
+      setAnalysisError(await getFunctionErrorMessage(error, 'Unable to start email analysis.'))
     } finally {
       setAnalysing(false)
     }
