@@ -23,7 +23,6 @@ jobs:
       APP_BASE_URL: https://mailai-l09t.onrender.com
       GOOGLE_CLIENT_ID: 316260504464-5iddl87tl7u226na04ljanl8akh61837.apps.googleusercontent.com
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-      GMAIL_TOKEN_ENCRYPTION_KEY: ${{ secrets.GMAIL_TOKEN_ENCRYPTION_KEY }}
 
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +35,13 @@ jobs:
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN"
           test -n "$GOOGLE_CLIENT_SECRET"
-          test -n "$GMAIL_TOKEN_ENCRYPTION_KEY"
+
+      - name: Verify existing Gmail encryption key
+        run: |
+          npx --yes supabase@3.6.0 secrets list \
+            --remote="$SUPABASE_PROJECT_REF" \
+            --output-format=json |
+            jq -e '.secrets | map(.name) | index("GMAIL_TOKEN_ENCRYPTION_KEY") != null' >/dev/null
 
       - name: Configure Gmail OAuth secrets
         run: |
@@ -44,7 +49,6 @@ jobs:
             APP_BASE_URL="$APP_BASE_URL" \
             GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
             GOOGLE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET" \
-            GMAIL_TOKEN_ENCRYPTION_KEY="$GMAIL_TOKEN_ENCRYPTION_KEY" \
             --project-ref "$SUPABASE_PROJECT_REF" \
             --yes
 
